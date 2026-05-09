@@ -89,10 +89,13 @@
 
             <!-- Actions -->
             <div class="flex items-center gap-3 pt-2">
-                <button class="pixel-btn pixel-btn-red flex-1 py-3.5 text-[9px]">
+                <button class="pixel-btn pixel-btn-red flex-1 py-3.5 text-[9px]" id="add-to-cart-btn">
                     ADD TO CART
                 </button>
-                <button class="w-12 h-12 bg-hw-gray pixel-border flex items-center justify-center text-gray-400 hover:text-hw-red hover:border-hw-red transition text-lg">
+                <button class="pixel-btn pixel-btn-yellow flex-1 py-3.5 text-[9px]" id="pay-button">
+                    BUY NOW
+                </button>
+                <button class="w-12 h-12 bg-hw-gray pixel-border flex items-center justify-center text-gray-400 hover:text-hw-red hover:border-hw-red transition text-lg" onclick="this.classList.toggle('text-hw-red'); this.classList.toggle('border-hw-red');">
                     ♡
                 </button>
             </div>
@@ -117,6 +120,7 @@
 </div>
 
 @push('scripts')
+<script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ config('midtrans.client_key') }}"></script>
 <script>
     function changeImage(src, btn) {
         document.getElementById('mainImage').src = src;
@@ -134,6 +138,95 @@
     function decreaseQty() {
         const input = document.getElementById('quantity');
         if (parseInt(input.value) > 1) input.value = parseInt(input.value) - 1;
+    }
+
+    const addToCartBtn = document.getElementById('add-to-cart-btn');
+    if (addToCartBtn) {
+        addToCartBtn.addEventListener('click', function () {
+            const qty = document.getElementById('quantity').value;
+            
+            fetch("{{ route('cart.add') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({
+                    id: "{{ $product['slug'] }}",
+                    name: "{{ $product['name'] }}",
+                    price: {{ $product['price'] }},
+                    quantity: parseInt(qty),
+                    image: "{{ $product['images'][0] }}"
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    const badge = document.getElementById('nav-cart-badge');
+                    if(badge) {
+                        badge.innerText = data.cart_count;
+                        badge.classList.remove('hidden');
+                    }
+                    addToCartBtn.innerText = "ADDED!";
+                    setTimeout(() => { addToCartBtn.innerText = "ADD TO CART"; }, 2000);
+                }
+            })
+            .catch(error => alert("Error: " + error.message));
+        });
+    }
+
+    const payButton = document.getElementById('pay-button');
+    if (payButton) {
+        payButton.addEventListener('click', function () {
+            const qty = document.getElementById('quantity').value;
+            const productName = "{{ $product['name'] }}";
+            const price = {{ $product['price'] }};
+            
+            payButton.disabled = true;
+            payButton.innerText = "PROCESSING...";
+
+            fetch("{{ route('checkout.process') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({
+                    product_name: productName,
+                    price: price,
+                    quantity: qty
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                payButton.disabled = false;
+                payButton.innerText = "BUY NOW";
+                
+                if (data.token) {
+                    window.snap.pay(data.token, {
+                        onSuccess: function(result){
+                            alert("Payment success!"); console.log(result);
+                        },
+                        onPending: function(result){
+                            alert("Waiting for payment!"); console.log(result);
+                        },
+                        onError: function(result){
+                            alert("Payment failed!"); console.log(result);
+                        },
+                        onClose: function(){
+                            alert('You closed the popup without finishing the payment');
+                        }
+                    });
+                } else {
+                    alert("Error getting token: " + (data.error || JSON.stringify(data)));
+                }
+            })
+            .catch(error => {
+                payButton.disabled = false;
+                payButton.innerText = "BUY NOW";
+                alert("Error: " + error.message);
+            });
+        });
     }
 </script>
 @endpush

@@ -17,6 +17,7 @@
     <!-- Tailwind Config -->
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
@@ -25,18 +26,23 @@
                     },
                     colors: {
                         'hw': {
-                            'red': '#C41E3A',
-                            'darkred': '#8B0000',
-                            'yellow': '#FFD700',
-                            'darkyellow': '#DAA520',
-                            'blue': '#1a1a2e',
-                            'darkblue': '#0f0f1a',
-                            'gray': '#2a2a3e',
-                            'lightgray': '#3a3a4e',
+                            'red': '#e6193b',
+                            'yellow': '#ffdf33',
+                            'darkblue': 'var(--hw-bg-darkblue)',
+                            'gray': 'var(--hw-gray)',
                         },
                     },
                 },
             },
+        }
+    </script>
+
+    <!-- Theme Logic -->
+    <script>
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark-mode');
+        } else {
+            document.documentElement.classList.remove('dark-mode');
         }
     </script>
 
@@ -56,6 +62,39 @@
 
     <!-- Global JS -->
     <script src="{{ asset('js/navbar.js') }}"></script>
+    <script>
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark-mode');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            
+            // Update icons if needed
+            const sunIcon = document.getElementById('theme-sun');
+            const moonIcon = document.getElementById('theme-moon');
+            if (isDark) {
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+            } else {
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            }
+        }
+        
+        // Sync icons on load
+        window.addEventListener('DOMContentLoaded', () => {
+            const isDark = document.documentElement.classList.contains('dark-mode');
+            const sunIcon = document.getElementById('theme-sun');
+            const moonIcon = document.getElementById('theme-moon');
+            if (sunIcon && moonIcon) {
+                if (isDark) {
+                    sunIcon.classList.add('hidden');
+                    moonIcon.classList.remove('hidden');
+                } else {
+                    sunIcon.classList.remove('hidden');
+                    moonIcon.classList.add('hidden');
+                }
+            }
+        });
+    </script>
 
     @stack('scripts')
 </body>

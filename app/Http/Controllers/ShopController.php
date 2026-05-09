@@ -40,4 +40,19 @@ class ShopController extends Controller
     {
         return view('shop', ['filter' => 'new']);
     }
+
+    public function cart()
+    {
+        $cart = session()->get('cart', []);
+        
+        $subtotal = 0;
+        foreach ($cart as $item) {
+            $subtotal += $item['price'] * $item['quantity'];
+        }
+        
+        $shipping = 15000;
+        $total = count($cart) > 0 ? $subtotal + $shipping : 0;
+
+        return view('cart', compact('cart', 'subtotal', 'shipping', 'total'));
+    }
 }
